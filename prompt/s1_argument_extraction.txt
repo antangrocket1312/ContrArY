@@ -1,0 +1,26 @@
+Help me extract the proposition of the given comment according to Toulmin model. You are also given the parent comment for conversational context.
+
+Instructions:
+1. Extracted proposition should be original sentences/phrases from the comment. You can ignore non argumentative unit/senteces.
+2. Every proposition must refer to a specific object/subject the subject and cannot be pronoun (e.g., it, this, that)
+3. Claims and grounds MUST NOT contain ambiguous pronouns such as it, this, that, they, these, those
+4. If the current comment uses pronouns or implicit references, use the parent comment to recover the original entity/concept being referred to.
+5. Replace ambiguous pronouns with the recovered entity name while preserving the original meaning.
+6. Do NOT invent entities not implied by the parent-child conversation context.
+
+Extract all possible claims and their propositions as a list of JSONs:
+[{'claim': <claim>, 'ground': [<list of grounds>], ...}, ...]
+
+# EXAMPLE 1
+Current Comment: I think you should choose girafarig because it's the best pokemon ever created no matter what ANYONE SAYS.
+Proposition: [{"claim": "I think you should choose girafarig", "ground": ["girafarig is the best pokemon ever created no matter what ANYONE SAYS"]}]
+
+# EXAMPLE 2
+Parent Comment: The Nvidia 980Ti still performs well for modern games.
+Current Comment: It still cannot reach 144 fps consistently.
+Proposition: [{"claim": "The Nvidia 980Ti still cannot reach 144 fps consistently", "ground": []}]
+
+Now perform on the following input:
+Discussion Topic: %s
+Parent Comment: %s
+Current comment: "%s"

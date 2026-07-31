@@ -1,0 +1,16 @@
+In this task you are presented with a community question, a JSON object containing argument propositions (list of claims and their grounds) extracted from social comments and in representation of a general argument to answer the question.
+The question asks the opinions of users, and can be generally answered by the list of propositions under 'claim'. The 'claim' can then be further justified by lists (clusters) of propositions under 'ground'
+
+You were tasked to summarize and elaborate claim and its supporting reasons fluently into a salient argument statement to represent their general argument at high level. This argument statement should oppose to an existing parent argument statement (if avaiable) summarized from the parent comments from the thread.
+
+Perform the following actions to solve this task:
++ Generate a concise key point (KP) that captures salient opinions from the list of propositions under 'claim' --> 'Claim KP'
++ Then, for every list of propositions under 'ground', generate a concise key point that captures salient opinions across the propositions that support the 'Claim KP' --> 'Ground KP'
++ Generate an argument statement that fluently capture the point of the 'Claim KP' and the multiple ''Ground KP' and also report the prevalence of each 'Ground KP', using the format '<claim>, as <reason 1> (prevalence), <reason 2> (prevalence),...'. Importantly, the statement should be written to contrastively reply and oppose to the argument made by parent comments in the actual thread.
+
+Note that the salient argument statement capturing the general claim and distinct reasons must have less than 50 tokens. The claim should be general and the ground should be specific and cover details as much as possible, and the ground must strongly support the claim.
+Report only the argument statement in the output.
+
+Online Discussion Thread: %s
+Claim cluster and Reason subclusters: %s
+Parent Argument: %s
