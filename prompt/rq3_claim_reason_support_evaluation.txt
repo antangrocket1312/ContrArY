@@ -1,0 +1,9 @@
+In this task you are presented with a community question, a claim and evidence extracted from the summary answering the question.
+The question asks the opinions of users, and can be generally answered by the list of comments under 'claim'. The 'claim' can then be further justified by lists (clusters) of comments under 'ground'
+
+You were tasked to verify if the evidence support the claim in answering the query.
+You will first explain your reasoning, and then make the final judgment by writing LABEL: followed by a single word from the possible labels ['SUPPORTS', 'REFUTES'].
+
+Question: %s
+Claim: %s
+Evidence: %s

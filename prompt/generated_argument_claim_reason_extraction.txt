@@ -1,0 +1,11 @@
+In this task you are presented with a community question and an argument summary summarizing a claim and multiple supporting reason.
+You were tasked to identify and extract a claim and its multiple supporting reasons from the argument summary.
+The given argument summary is written in the following format:
+'<claim>, as <reason 1> (prevalence), <reason 2> (prevalence),...'
+
+Provide the output in JSON format as follows:
+{'claim': <claim>, 'reasons': [<reason 1>, <reason 2>, ...]}
+
+Now perform the task on the following input:
+Community Question: %s
+Argument Summary: %s

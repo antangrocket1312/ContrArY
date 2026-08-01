@@ -58,10 +58,9 @@ The repository is organized as a reproducibility artifact. The notebooks are the
 |   +-- scraping/                   # Metadata and scraping artifacts used to recover reply trees
 +-- diagram/                        # Figures used in the paper and README
 +-- evaluation/
-|   +-- KeyPoint-Analysis/          # Adapted KPA/BARTScore evaluation utilities
-|   +-- nyt/                        # NYT evaluation notebooks/artifacts
-|   +-- reddit/                     # Reddit evaluation notebooks/artifacts
-|   +-- stack/                      # StackExchange evaluation notebooks/artifacts
+|   +-- RQ2/                        # Textual quality evaluation notebooks and metric utilities
+|   +-- RQ3/                        # Claim-reason support evaluation notebook
+|   +-- RQ4/                        # Quantification and reply-grounded matching notebooks
 +-- inference_output/               # Stage-wise ContrArY inference outputs and hierarchy PDFs
 +-- notebook/
 |   +-- nyt/                        # NYT reply recovery and ContrArY inference notebooks
@@ -108,24 +107,24 @@ The recovery process follows the data source available for each benchmark domain
 - **NYT**: comment trees are recovered from the public NYT Comments dataset and matched to the corresponding ConvoSumm NYT examples.
 - **StackExchange**: reply structure is reconstructed from public StackExchange data dumps, using post/comment metadata to rebuild parent-child relations.
 
-The recovered files are stored by dataset under `data/convosumm_reply_recovered/`. Each dataset folder contains a serialized structure file for programmatic loading, an Excel version for inspection, and a `full_kp_extractions/` subfolder containing argument-extraction artifacts used by later stages.
+The recovered files are stored by dataset under `data/convosumm_reply_recovered/`. Each dataset folder contains a serialized structure file for programmatic loading, an Excel version for inspection, and a `summary_claim_reason_extracted/` subfolder. The `summary_claim_reason_extracted/` files contain claim-reason structures extracted from the reference summaries and are used as the ground truth for RQ2 textual quality evaluation.
 
 ```text
 data/convosumm_reply_recovered/
 +-- nyt/
 |   +-- nyt_convosumm_recovered_structure.pkl
 |   +-- nyt_convosumm_recovered_structure.xlsx
-|   +-- full_kp_extractions/
+|   +-- summary_claim_reason_extracted/
 +-- reddit/
 |   +-- reddit_convosumm_recovered_structure.pkl
 |   +-- reddit_convosumm_recovered_structure.xlsx
-|   +-- full_kp_extractions/
+|   +-- summary_claim_reason_extracted/
 +-- stack/
 |   +-- stack_convosumm_comments_merged_archive.pkl
 |   +-- stack_convosumm_comments_merged_archive.xlsx
 |   +-- stack_convosumm_posts_merged_archive.pkl
 |   +-- stack_convosumm_posts_merged_archive.xlsx
-|   +-- full_kp_extractions/
+|   +-- summary_claim_reason_extracted/
 ```
 
 Example recovered dataset folder: [data/convosumm_reply_recovered/reddit/](data/convosumm_reply_recovered/reddit/).
@@ -175,7 +174,7 @@ Use `nyt`, `reddit`, or `stack` as the dataset name. The notebooks are dataset-s
 - Stage 1: argument proposition extraction from comments, and from posts for StackExchange.
 - Stage 2: collaborative contrastive claim-reason clustering.
 - Stage 3: contrastive argument hierarchy generation and PDF output.
-- KP extraction for KPA-style evaluation where used.
+- Claim-reason extraction from generated argument statements for downstream evaluation.
 
 The notebooks use prompt templates from `prompt/` and helper functions from `utils/`. The OpenAI-backed inference cells require an OpenAI API client configured in the notebook environment.
 
@@ -185,12 +184,16 @@ Prompt templates are stored as plain text files so the LLM instructions used in 
 
 ```text
 prompt/
-+-- kp_extraction.txt
++-- generated_argument_claim_reason_extraction.txt
++-- rq3_claim_reason_support_evaluation.txt
++-- rq4_quantification_evaluation.txt
 +-- s1_argument_extraction.txt
 +-- s2_primary_agent.txt
 +-- s2_opposing_agent.txt
 +-- s3_arg_hierarchy_generation.txt
 ```
+
+The `s1_*`, `s2_*`, and `s3_*` prompts support the main ContrArY inference pipeline. `generated_argument_claim_reason_extraction.txt` extracts claim-reason structure from generated argument statements for downstream evaluation. `rq3_claim_reason_support_evaluation.txt` supports claim-reason logical support verification, and `rq4_quantification_evaluation.txt` supports matching generated reasons back to source comments and reply-grounded evidence.
 
 The utility modules contain shared prompting helpers and dataset-specific clustering helpers:
 
@@ -210,25 +213,37 @@ The repository stores several levels of output artifacts:
 
 - `data/convosumm_reply_recovered/`: recovered reply structures and extraction artifacts used as input to ContrArY.
 - `inference_output/`: stage-wise outputs from ContrArY inference and generated hierarchy PDFs.
-- `evaluation/`: notebooks and scripts used to compute textual quality, opposition quality, reason support, and matching metrics.
+- `evaluation/`: research-question-oriented notebooks and utilities for computing paper evaluation metrics.
 
 Each dataset under `inference_output/` follows the same stage-oriented layout:
 
 ```text
 inference_output/<dataset>/
-+-- full_kp_extractions/                 # KP extraction artifacts
 +-- s1_arg_propositions/                 # Raw batch outputs from Stage 1
 +-- s1_arg_propositions*.pkl             # Aggregated Stage 1 argument propositions
 +-- s2_collab_contrastive_clustering/    # Raw batch outputs from Stage 2
 +-- s2_collab_contrastive_clustering.pkl # Aggregated Stage 2 clusters
 +-- s3_arg_hierarchy_generation/         # Raw batch outputs from Stage 3
 +-- s3_arg_hierarchy_generation.pkl      # Aggregated Stage 3 hierarchy data
++-- s3_arg_hierarchy_generation_claim_reason_extracted/
+                                          # Claim-reason extraction from generated arguments
 +-- s3_hierarchy_output/                 # Generated hierarchy PDFs
 ```
 
 StackExchange includes separate Stage 1 post and comment outputs because both question/answer posts and comments are used during reconstruction and inference.
 
 Example output folder: [inference_output/reddit/](inference_output/reddit/).
+
+### Hierarchy PDF Outputs
+
+The `s3_hierarchy_output/` folder stores the final visualized contrastive argument hierarchies generated by Stage 3. Each PDF corresponds to one discussion instance and uses the discussion title as the filename when available.
+
+Inside each PDF, hierarchy nodes summarize recurring arguments as claim-reason statements. Parent-child links represent reply-grounded opposition between arguments, and reason prevalence counts indicate how many extracted source reasons support each summarized reason.
+
+Example hierarchy output folder: [inference_output/reddit/s3_hierarchy_output/](inference_output/reddit/s3_hierarchy_output/).
+
+A hierarchy output example:
+![Hierarchy output example](diagram/Hierarchy_PDF_Example.png)
 
 ## Evaluation
 
@@ -239,29 +254,27 @@ The paper evaluates ContrArY along four main questions:
 - Whether generated reasons logically support their claims.
 - Whether reason prevalence and reply-grounded argument matching are accurate.
 
-The evaluation folder includes adapted Key Point Analysis and BARTScore resources used by the benchmark comparisons. These utilities support the evaluation of KPA-style baselines described in the paper **"Do You Hear The People Sing? Key Point Analysis via Iterative Clustering and Abstractive Summarisation"**.
+The `evaluation/` folder is organized by research question rather than by dataset. This mirrors the paper evaluation: each RQ folder contains the notebook or notebooks needed for that evaluation, and an RQ can either use one combined notebook across datasets or separate notebooks for NYT, Reddit, and StackExchange. The current repository includes notebook support for RQ2, RQ3, and RQ4.
 
-## Repository Status
-
-This repository is being prepared as the final reproducibility release. At the moment it contains the paper-facing data organization, diagrams, prompt templates, dataset notebooks, helper utilities, evaluation resources, and generated outputs.
-
-Before public release, we recommend checking:
-
-- whether large generated PDFs in `inference_output/*/s3_hierarchy_output/` should remain tracked or be released separately;
-- whether filename encoding for hierarchy PDFs is normalized across platforms;
-- whether `.idea/` and notebook checkpoints are excluded from version control;
-- whether `requirements.txt` should be split into `requirements-core.txt` and `requirements-eval.txt`;
-- whether every notebook section has stable execution instructions and expected output paths.
-
-## Citation
-
-If you use this repository, please cite:
-
-```bibtex
-@inproceedings{contrary2027,
-  title = {Summarizing Online Discussions: From Conversation Threads to Contrastive Argument Hierarchy},
-  author = {TBD},
-  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
-  year = {2027}
-}
+```text
+evaluation/
++-- RQ2/
+|   +-- Contrary_NYT_Textual_Evaluation.ipynb
+|   +-- Contrary_Reddit_Textual_Evaluation.ipynb
+|   +-- Contrary_Stack_Textual_Evaluation.ipynb
+|   +-- KeyPoint-Analysis/              # Adapted KPA/BARTScore/BLEURT/ROUGE utilities
++-- RQ3/
+|   +-- Contrary_Claim_Reason_Evaluation.ipynb
+|   +-- claim_verification_annotation/  # Saved claim-reason verification artifacts
++-- RQ4/
+    +-- Contrary_NYT_Quantification_Evaluation.ipynb
+    +-- Contrary_Reddit_Quantification_Evaluation.ipynb
+    +-- Contrary_Stack_Quantification_Evaluation.ipynb
+    +-- quantification_evaluation/      # Saved matching/annotation artifacts
 ```
+
+`RQ2/` evaluates textual quality of generated claims and reasons against ground-truth claim-reason structures extracted from reference summaries under `data/convosumm_reply_recovered/*/summary_claim_reason_extracted/`. It uses BARTScore, BLEURT, and ROUGE-style metrics, and is split into one notebook per dataset because dataset-specific loading and preprocessing are easier to inspect separately.
+
+`RQ3/` evaluates whether generated reasons logically support their associated claims. It is currently implemented as a combined notebook and stores saved verification outputs under `claim_verification_annotation/`.
+
+`RQ4/` evaluates whether generated hierarchy reasons can be traced back to source comments, and whether those matches also preserve parent-child reply relations. It is split into one notebook per dataset and stores saved matching outputs under `quantification_evaluation/`.

@@ -1,0 +1,15 @@
+In this task you are presented with a community question, a key point taken from the summary answering the question, and a social comment answering the question.
+You will be asked to answer the following question: "Does the key point match, i.e, represent an opinion in the comment?"
+A comment might express opinions on multiple aspects. A key point only matches a comment if they explicitly discusses issues relating to each other.
+
+The options are:
+- Not At All
+- Somewhat Not Well
+- Somewhat Well
+- Very Well
+
+Remember to explain your answer in the output.
+
+Community Question: \"\"\"{query}\"\"\"
+Key Point: \"\"\"{key_point}\"\"\"
+Comment: \"\"\"{review_sentence}\"\"\"
